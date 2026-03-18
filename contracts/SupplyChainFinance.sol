@@ -1,9 +1,7 @@
 // SPDX-License-Identifier: MIT
-pragma solidity 0.8.19;
-
+pragma solidity ^0.8.19;
 
 contract SupplyChainFinance {
-
     address public buyer;
     address public supplier;
 
@@ -20,7 +18,10 @@ contract SupplyChainFinance {
     }
 
     // Step 1: Buyer creates order and deposits full payment
-    function createOrder(uint _totalQuantity, uint _pricePerUnit) public payable {
+    function createOrder(
+        uint _totalQuantity,
+        uint _pricePerUnit
+    ) public payable {
         require(msg.sender == buyer, "Only buyer can create order");
         require(!orderCreated, "Order already created");
 
@@ -36,22 +37,26 @@ contract SupplyChainFinance {
     function confirmDelivery(uint _quantity) public {
         require(msg.sender == supplier, "Only supplier can confirm delivery");
         require(orderCreated, "Order not created yet");
-        require(deliveredQuantity + _quantity <= totalQuantity, "Exceeds total quantity");
+        require(
+            deliveredQuantity + _quantity <= totalQuantity,
+            "Exceeds total quantity"
+        );
 
         uint payment = _quantity * pricePerUnit;
         deliveredQuantity += _quantity;
         totalPaid += payment;
 
-        payable(supplier).transfer(payment);
+        (bool success, ) = payable(supplier).call{value: payment}("");
+        require(success, "Payment failed");
     }
 
     // View remaining quantity
-    function remainingQuantity() public view returns(uint) {
+    function remainingQuantity() public view returns (uint) {
         return totalQuantity - deliveredQuantity;
     }
 
     // View contract balance
-    function contractBalance() public view returns(uint) {
+    function contractBalance() public view returns (uint) {
         return address(this).balance;
     }
 }
